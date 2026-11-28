@@ -18,17 +18,11 @@
 
 ### Supported versions
 
-Only GKI 2.0 is supported — check marks show builds provided by this project:
+Only GKI 2.0 is supported, and this fork builds one family:
 
-| Pre-GKI | GKI 1.0 | GKI 2.0 |
-|---------|---------|---------|
-| 3.10.x | 5.4.x | 5.10.x-android12 ✓ |
-| 3.18.x | | 5.10.x-android13 ✓ |
-| 4.4.x | | 5.15.x-android13 ✓ |
-| 4.9.x | | 5.15.x-android14 ✓ |
-| 4.14.x | | 6.1.x-android14 ✓ |
-| 4.19.x | | 6.6.x-android15 ✓ |
-| | | 6.12.x-android16 ✓ |
+| GKI 2.0 family | Linux series |
+|----------------|--------------|
+| `6.1.x-android14` ✓ | 6.1 |
 
 For Pre-GKI or GKI 1.0 kernels, contact [@TheWildJames](https://t.me/TheWildJames) to discuss possiblities.
 

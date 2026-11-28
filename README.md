@@ -1,6 +1,6 @@
 <div align="center">
 
-# Wild Kernels for Android devices running GKI 2.0 (5.10+)
+# Wild Kernels for Android devices running GKI 2.0 (6.1)
 
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 [![Third-Party Notices](https://img.shields.io/badge/notices-THIRD__PARTY_NOTICES-lightgrey.svg)](THIRD_PARTY_NOTICES.md)
@@ -14,7 +14,7 @@
 
 ## About
 
-Generic kernels built on [Google's GKI sources](https://android.googlesource.com/kernel/common/) with KernelSU and SUSFS for root hiding and detection evasion — broad compatibility, not guaranteed for every device.
+Generic kernels built on [Google's GKI sources](https://android.googlesource.com/kernel/common/) with KernelSU and SUSFS for root hiding and detection evasion — built for the `6.1.x-android14` family, with broad compatibility but not guaranteed for every device.
 
 ---
 
@@ -37,7 +37,7 @@ Generic kernels built on [Google's GKI sources](https://android.googlesource.com
 
 ## Build Your Own Kernel
 
-Fork the repository and follow **[Build Your Own Kernel](docs/build-from-fork.md)** to select one kernel family, patch level, root implementation, and feature set in GitHub Actions.
+Fork the repository and follow **[Build Your Own Kernel](docs/build-from-fork.md)** to select a patch level, root implementation, and feature set in GitHub Actions.
 
 ---
 

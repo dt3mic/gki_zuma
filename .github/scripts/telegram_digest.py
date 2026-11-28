@@ -17,18 +17,11 @@ variant + inline keyboard JSON always ride along as the fallback.
   Every card carries a footer credit to them.
 
 Routing (topic IDs in the Wild Kernels Testing forum, editable in place):
-  build-android12-5-10 -> 3   (5.10.x-android12)
-  build-android13-5-10 -> 5   (5.10.x-android13)
-  build-android13-5-15 -> 7   (5.15.x-android13; shares the 5.15 topic)
-  build-android14-5-15 -> 7   (5.15.x-android14)
-  build-android14-6-1  -> 9   (6.1.x-android14)
-  build-android15-6-6  -> 13  (6.6.x-android15)
-  build-android16-6-12 -> 15  (6.12.x-android16, incl. the lts sublevel)
-  build-android17-6-18 -> 17  (6.18.x-android17, placeholder family)
-Unmapped families fall back to topic 3 so nothing is silently dropped.
+  build-android14-6-1  -> 11  (6.1.x-android14)
+Unmapped families fall back to the 6.1 topic so nothing is silently dropped.
 
 Job names for callable-workflow runs look like:
-  build-android15-6-6 (next, KernelSU-Next, 956ea0f5...) / build (...) / 6.6.82-android15-2025-04 (KernelSU-Next)
+  build-android14-6-1 (next, KernelSU-Next, 956ea0f5...) / build (...) / 6.1.141-android14-2025-07 (KernelSU-Next)
 The first segment identifies the family job; the last carries the
 sublevel/os tag and the root flavor.
 
@@ -44,41 +37,21 @@ import re
 import sys
 
 TOPICS = {
-    "build-android12-5-10": "3",
-    "build-android13-5-10": "5",
-    "build-android13-5-15": "7",
-    "build-android14-5-15": "9",
     "build-android14-6-1": "11",
-    "build-android15-6-6": "13",
-    "build-android16-6-12": "15",
-    "build-android17-6-18": "17",
 }
 
 # build job id -> SUSFS branch variant (release-notes naming), used to pick
 # the family's SUSFS pin from the SUSFS_* env vars.
 VARIANT_OF_FAM = {
-    "build-android12-5-10": "android12-5.10",
-    "build-android13-5-10": "android13-5.10",
-    "build-android13-5-15": "android13-5.15",
-    "build-android14-5-15": "android14-5.15",
     "build-android14-6-1": "android14-6.1",
-    "build-android15-6-6": "android15-6.6",
-    "build-android16-6-12": "android16-6.12",
 }
-FALLBACK_TOPIC = "3"
+FALLBACK_TOPIC = "11"
 
 # Excluded helper jobs that share the build- prefix
 EXCLUDED = {"build-nomount-module"}
 
 FAMILY_NAMES = {
-    "build-android12-5-10": "5.10.x-android12",
-    "build-android13-5-10": "5.10.x-android13",
-    "build-android13-5-15": "5.15.x-android13",
-    "build-android14-5-15": "5.15.x-android14",
     "build-android14-6-1": "6.1.x-android14",
-    "build-android15-6-6": "6.6.x-android15",
-    "build-android16-6-12": "6.12.x-android16",
-    "build-android17-6-18": "6.18.x-android17",
 }
 
 MAX_LEN = 4000  # Telegram cap is 4096; leave headroom for entities
@@ -225,7 +198,7 @@ def main() -> int:
             continue  # resolve-sources, nomount, rej, release, ...
         e = fams.setdefault(fam, {"sublevels": [], "flavors": [],
                                   "counts": {}, "sub_jobs": {}, "roots": {}})
-        # The matrix parent part embeds the root: "build-android15-6-6
+        # The matrix parent part embeds the root: "build-android14-6-1
         # (next, KernelSU-Next, <40-hex-sha>) / <sublevel> (<flavor>)".
         # A run can dispatch MULTIPLE roots - collect one entry per root
         # (1:1 with the release notes' per-flavor Root lines).
@@ -284,14 +257,13 @@ def main() -> int:
         # AnyKernel3 artifacts; n_failed = failed build legs (one leg is
         # one kernel). Computed after the sub_flav loop below.
 
-        # Numeric sort: sublevel then os date ("6.6.102-...-2025-10" AFTER
-        # "6.6.118-...-2026-01"? No - 118 > 102, and 2026 > 2025). Lexicographic
-        # puts 6.6.102 before 6.6.30 - wrong. The lts tag sorts LAST. Note the
-        # lts tag shape is "6.12.X-android16-lts": parts[2] is "lts", NOT "X"
+        # Numeric sort: sublevel then os date ("6.1.102-...-2025-10" AFTER
+        # "6.1.118-...-2026-01"? No - 118 > 102, and 2026 > 2025). Lexicographic
+        # puts 6.1.102 before 6.1.30 - wrong. The lts tag sorts LAST. Note the
+        # lts tag shape is "6.1.X-android14-lts": parts[2] is "lts", NOT "X"
         # (the X lives in the version part), so key the lts detection off any
         # segment / the .X version marker - the old parts[2]=="X" check never
-        # matched a real tag and lts sorted FIRST (run 38605980161 posted
-        # 6.12.X-android16-lts above 6.12.23).
+        # matched a real tag and lts sorted FIRST.
         def sub_key(tag: str):
             parts = tag.split("-")
             sub = parts[2] if len(parts) >= 3 else "0"
@@ -323,9 +295,8 @@ def main() -> int:
             for f in flav_order:
                 art_name = f"{s}-{f}-AnyKernel3"
                 # LTS runs build a REAL kernel version, so the artifact is
-                # named e.g. 6.6.144-android15-lts-... while the job tag is
-                # 6.6.X-android15-lts (run 38210657645 posted the lts line
-                # with no link). Match exactly first, then glob the X away
+                # named e.g. 6.1.144-android14-lts-... while the job tag is
+                # 6.1.X-android14-lts. Match exactly first, then glob the X away
                 # (X sits before '-' in lts tags, so match on ".X" followed
                 # by a '-' or '.' boundary, not the ".X." substring).
                 pat = None
@@ -591,7 +562,7 @@ def main() -> int:
             )
 
         msg = build_html_card(sub_text)
-        # Big families (6.6: 40+ sublevels x flavors) overflow the cloud
+        # Large families (many sublevels x flavors) overflow the cloud
         # 4096 cap mid-list, even mid-URL - the bore-branch fallback card
         # for 38605980161 ended in a broken half-link with the Flavors /
         # Jobs / Download sections gone. Shrink the LIST, not the card:

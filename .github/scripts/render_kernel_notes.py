@@ -22,16 +22,6 @@ if env("PAGE_SIZE","4k")=="16k": feats.append("16 KB page size (ARM64)")
 lines=[]
 lines.append("# Wild Kernels for GKI2 Devices")
 lines.append("")
-# 6.18 is the newest LTS GKI branch and the least exercised: its SUSFS support
-# is a 6.12->6.18 port rather than an upstream branch, DroidSpaces ships without
-# SysV IPC there, and nothing has been verified on a device. Say so in the notes
-# whenever a 6.18 build is part of the release, rather than letting an artifact
-# that only passed CI read like the long-established families.
-_kbv = env("KERNEL_BUILD_VERSION", "All")
-if _kbv == "All" or "6.18" in _kbv:
-    lines.append("> [!WARNING]")
-    lines.append("> **android17-6.18 is experimental and needs testing.** It builds and holds the stock ABI (9,829 symbols compared, 0 differ), but it is the newest GKI branch we ship and the least exercised: SUSFS there is a 6.12 to 6.18 port rather than an upstream branch, DroidSpaces runs without SysV IPC, and no on-device boot, root or SUSFS behaviour has been verified. Back up your boot image before flashing and report what breaks: https://github.com/WildKernels/GKI_KernelSU_SUSFS/issues")
-    lines.append("")
 lines.append("## Root")
 lines.append("")
 ksun_branch=env("KSUN_BRANCH","dev-susfs")
@@ -150,19 +140,19 @@ ds=env("DROIDSPACES_COMMIT","")
 lines.append("")
 lines.append("## SUSFS commits")
 lines.append("")
-all_variants=["android12-5.10","android13-5.10","android13-5.15","android14-5.15","android14-6.1","android15-6.6","android16-6.12"]
+all_variants=["android14-6.1"]
 def kbv_to_variant(kbv):
     if ".x-android" in kbv:
         kv, av = kbv.split(".x-android", 1)
         v = f"android{av}-{kv}"
         return v if v in all_variants else ""
     return ""
-kbv=env("KERNEL_BUILD_VERSION","All")
+kbv=env("KERNEL_BUILD_VERSION","6.1.x-android14")
 _sel=kbv_to_variant(kbv)
 variants=[_sel] if _sel else list(all_variants)
-sus_map={"android12-5.10":env("SUSFS_ANDROID12_5_10",""),"android13-5.10":env("SUSFS_ANDROID13_5_10",""),"android13-5.15":env("SUSFS_ANDROID13_5_15",""),"android14-5.15":env("SUSFS_ANDROID14_5_15",""),"android14-6.1":env("SUSFS_ANDROID14_6_1",""),"android15-6.6":env("SUSFS_ANDROID15_6_6",""),"android16-6.12":env("SUSFS_ANDROID16_6_12","")}
-sus_map_bakasu={"android12-5.10":env("SUSFS_ANDROID12_5_10_BAKASU",""),"android13-5.10":env("SUSFS_ANDROID13_5_10_BAKASU",""),"android13-5.15":env("SUSFS_ANDROID13_5_15_BAKASU",""),"android14-5.15":env("SUSFS_ANDROID14_5_15_BAKASU",""),"android14-6.1":env("SUSFS_ANDROID14_6_1_BAKASU",""),"android15-6.6":env("SUSFS_ANDROID15_6_6_BAKASU",""),"android16-6.12":env("SUSFS_ANDROID16_6_12_BAKASU","")}
-sus_map_sukisu_ultra={"android12-5.10":env("SUSFS_ANDROID12_5_10_SUKISU_ULTRA",""),"android13-5.10":env("SUSFS_ANDROID13_5_10_SUKISU_ULTRA",""),"android13-5.15":env("SUSFS_ANDROID13_5_15_SUKISU_ULTRA",""),"android14-5.15":env("SUSFS_ANDROID14_5_15_SUKISU_ULTRA",""),"android14-6.1":env("SUSFS_ANDROID14_6_1_SUKISU_ULTRA",""),"android15-6.6":env("SUSFS_ANDROID15_6_6_SUKISU_ULTRA",""),"android16-6.12":env("SUSFS_ANDROID16_6_12_SUKISU_ULTRA","")}
+sus_map={"android14-6.1":env("SUSFS_ANDROID14_6_1","")}
+sus_map_bakasu={"android14-6.1":env("SUSFS_ANDROID14_6_1_BAKASU","")}
+sus_map_sukisu_ultra={"android14-6.1":env("SUSFS_ANDROID14_6_1_SUKISU_ULTRA","")}
 _flavors=[m.get("flavor","") for m in parse_managers(env("MANAGER_LIST","")) if m.get("flavor","")]
 if not _flavors:
     _flavors={"KernelSU-Next":["next"],"KernelSU":["kernelsu"],"BakaSU":["bakasu"],"SukiSU-Ultra":["sukisu-ultra"],"KowSU":["kowsu"],"No Root":[],"All":["next","kernelsu","bakasu"]}.get(root,["next","kernelsu","bakasu"])
