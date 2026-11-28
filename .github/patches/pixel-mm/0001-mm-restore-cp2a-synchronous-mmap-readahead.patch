@@ -1,0 +1,95 @@
+From f22a31c548dfd9f55d910790eec96ee2343794cb Mon Sep 17 00:00:00 2001
+From: inthewaves <inthewaves@pm.me>
+Date: Wed, 30 Sep 2026 15:00:54 -0700
+Subject: [PATCH] mm: restore CP2A synchronous mmap read-ahead behavior
+
+Before 17 QPR1 (CP3A), the vh_mm kernel module's
+/sys/kernel/vendor_mm/filemap/async_readahead_adj_enable (enabled by default) controlled only
+asynchronous mmap read-ahead suppression. CP3A extends the same flag to synchronous mmap read-ahead,
+suppressing both when free swap falls below the threshold in
+/sys/kernel/vendor_mm/filemap/swap_free_threshold_mb (20 MiB by default). The added synchronous
+suppression makes cold mmap reads much slower by preventing read-ahead batching. Google's QPR1
+source tarballs lack commit history explaining the change. The sysfs name still says "async".
+
+Memory pressure can evict file pages, while suppressing synchronous read-ahead can increase the cost
+of accessing adjacent missing pages by replacing batched reads with individual demand faults.
+
+Low free swap can reflect earlier memory pressure rather than a current shortage of RAM. Swap can
+remain almost full after available RAM recovers, keeping synchronous read-ahead disabled and
+prolonging the slowdown. Adding something like a MemAvailable check via si_mem_available() would
+need tuning and validation.
+
+Restore the CP2A behavior by removing synchronous read-ahead suppression while retaining the
+existing asynchronous policy.
+
+On shiba, sequentially reading a cold 128 MiB file through mmap with less than 20 MiB free swap and
+more than 1 GiB available RAM took a median of 2.36 seconds before this patch with the CP3A
+behavior, compared with 0.40 seconds after this patch with the restored CP2A behavior.
+---
+ .../gs/drivers/soc/google/vh/include/pixel_mm.h   |  3 ---
+ .../gs/drivers/soc/google/vh/kernel/mm/filemap.c  | 15 ++-------------
+ .../drivers/soc/google/vh/kernel/mm/vh_mm_init.c  |  4 ----
+ 3 files changed, 2 insertions(+), 20 deletions(-)
+
+diff --git a/private/google-modules/soc/gs/drivers/soc/google/vh/include/pixel_mm.h b/private/google-modules/soc/gs/drivers/soc/google/vh/include/pixel_mm.h
+index 2b0afe1d7..d5870400d 100644
+--- a/private/google-modules/soc/gs/drivers/soc/google/vh/include/pixel_mm.h
++++ b/private/google-modules/soc/gs/drivers/soc/google/vh/include/pixel_mm.h
+@@ -8,7 +8,4 @@ int pixel_mm_filemap_sysfs(struct kobject *parent);
+ void vh_do_async_mmap_readahead(void *data, struct vm_fault *vmf,
+ 				struct folio *folio, bool *skip);
+ 
+-void vh_do_sync_mmap_readahead(void *data, struct vm_fault *vmf,
+-			       bool *skip);
+-
+ #endif	/* PIXEL_MM_H */
+diff --git a/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/filemap.c b/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/filemap.c
+index 4bb821037..75a577206 100644
+--- a/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/filemap.c
++++ b/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/filemap.c
+@@ -89,7 +89,8 @@ static const struct kobj_type pixel_filemap_ktype = {
+ 	.default_groups = pixel_filemap_attr_groups,
+ };
+ 
+-static inline void vh_mmap_readahead_adj(bool *skip)
++void vh_do_async_mmap_readahead(void *data, struct vm_fault *vmf,
++				    struct folio *folio, bool *skip)
+ {
+ 	if (unlikely(!async_readahead_adj_enabled))
+ 		return;
+@@ -98,18 +99,6 @@ static inline void vh_mmap_readahead_adj(bool *skip)
+ 		*skip = true;
+ }
+ 
+-void vh_do_async_mmap_readahead(void *data, struct vm_fault *vmf,
+-				struct folio *folio, bool *skip)
+-{
+-	vh_mmap_readahead_adj(skip);
+-}
+-
+-void vh_do_sync_mmap_readahead(void *data, struct vm_fault *vmf,
+-			       bool *skip)
+-{
+-	vh_mmap_readahead_adj(skip);
+-}
+-
+ int pixel_mm_filemap_sysfs(struct kobject *parent)
+ {
+ 	int err = kobject_init_and_add(&pixel_filemap_kobj,
+diff --git a/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/vh_mm_init.c b/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/vh_mm_init.c
+index 013b2f24f..449cfcf58 100644
+--- a/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/vh_mm_init.c
++++ b/private/google-modules/soc/gs/drivers/soc/google/vh/kernel/mm/vh_mm_init.c
+@@ -384,10 +384,6 @@ static int vh_mm_init(void)
+ 	if (ret)
+ 		goto out_err;
+ 
+-	ret = register_trace_android_vh_do_sync_mmap_readahead(vh_do_sync_mmap_readahead, NULL);
+-	if (ret)
+-		goto out_err;
+-
+ 	ret = register_trace_android_rvh_read_swap_cache_async_timeout
+ 			(rvh_read_swap_cache_async_schedule_timeout, NULL);
+ 	if (ret)
+-- 
+GitLab

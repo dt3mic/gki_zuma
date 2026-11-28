@@ -83,6 +83,7 @@ Kernel-based su and root access management for Android.
 | Feature | Description | Source |
 |---------|-------------|--------|
 | NTSync | High-performance synchronization primitives compatible with Windows NT kernel API. | [WildKernels/kernel_patches](https://github.com/WildKernels/kernel_patches/tree/main/common/ntsync) |
+| mmap read-ahead restore | Drops the Pixel `vh_mm` synchronous mmap read-ahead vendor hook from `mm/filemap.c`, restoring CP2A read-ahead batching on 6.1+ GKI builds. | [inwaves/kernel_pixel@f22a31c5](https://gitlab.com/inwaves/kernel_pixel/-/commit/f22a31c548dfd9f55d910790eec96ee2343794cb) |
 | Performance Tuning | Kernel configuration and tuning options | [WildKernels/kernel_patches](https://github.com/WildKernels/kernel_patches/tree/main/common) |
 
 ---

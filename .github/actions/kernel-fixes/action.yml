@@ -86,6 +86,29 @@ runs:
         sed -i 's/\s*vm_flags_clear(new_vma, VM_PAD_MASK);/                new_vma->vm_flags \&= ~VM_PAD_MASK;/' mm/mmap.c
         echo "MMAP_VM_FLAGS_FIX=true" >> "$GITHUB_ENV"
 
+    - name: 'Restore CP2A synchronous mmap read-ahead in GKI'
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        set -euo pipefail
+        STATUS="$(python3 "${{ github.workspace }}/.github/scripts/gki_sync_readahead.py")"
+        echo "PIXEL_MM_READAHEAD_FIX=$STATUS" >> "$GITHUB_ENV"
+        case "$STATUS" in
+          applied)
+            echo "[*] Removed android_vh_do_sync_mmap_readahead from mm/filemap.c"
+            ;;
+          already_applied)
+            echo "[*] Synchronous mmap read-ahead hook already removed"
+            ;;
+          not_applicable)
+            echo "[-] Synchronous mmap read-ahead hook not present in this tree"
+            ;;
+          *)
+            echo "ERROR: unexpected sync readahead status: $STATUS" >&2
+            exit 1
+            ;;
+        esac
+
     - name: 'Final Kernel Fixes Summary'
       shell: bash
       run: |
@@ -128,6 +151,14 @@ runs:
           echo "- mm/mmap.c VM_PAD_MASK fix: applied" >> "$SUMMARY_FILE"
         else
           echo "- mm/mmap.c VM_PAD_MASK fix: not applicable" >> "$SUMMARY_FILE"
+        fi
+
+        if [ "${PIXEL_MM_READAHEAD_FIX:-not_applicable}" = "applied" ]; then
+          echo "- mm/filemap.c sync mmap read-ahead hook: removed (CP2A behavior)" >> "$SUMMARY_FILE"
+        elif [ "${PIXEL_MM_READAHEAD_FIX:-not_applicable}" = "already_applied" ]; then
+          echo "- mm/filemap.c sync mmap read-ahead hook: already removed" >> "$SUMMARY_FILE"
+        else
+          echo "- mm/filemap.c sync mmap read-ahead hook: not applicable" >> "$SUMMARY_FILE"
         fi
 
         if [[ "${SELINUX_HIDE_FIX:-not_applicable}" == patched:* ]]; then
